@@ -1,8 +1,10 @@
 ﻿using JWTandIdentityEx.Dtos;
 using JWTandIdentityEx.Models;
+using JWTandIdentityEx.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace JWTandIdentityEx.Controllers
 {
@@ -11,9 +13,13 @@ namespace JWTandIdentityEx.Controllers
     public class AccountsController : ControllerBase
     {
         UserManager<AppUser> _usermanager;
-        public AccountsController(UserManager<AppUser> usermanager)
+        SignInManager<AppUser> _signInManager;
+        IToken tokensvr;
+        public AccountsController(UserManager<AppUser> usermanager,SignInManager<AppUser> signInManager,IToken tokensvr)
         { 
          this._usermanager =usermanager;
+         this._signInManager =signInManager;
+         this.tokensvr = tokensvr;
         }
 
         [HttpPost("register")]
@@ -42,6 +48,39 @@ namespace JWTandIdentityEx.Controllers
                 }
 
                 return BadRequest(errors);
+            }
+        }
+
+        [HttpPost("login")]
+        public async  Task<IActionResult> Login(LoginDto rec)
+        {
+            var user = await this._usermanager.Users.FirstOrDefaultAsync(p => p.UserName == rec.EmailID);
+            if (user == null)
+            {
+                return BadRequest(new LoginResultDto()
+                {
+                     IsSuccess=false,
+                     Message="Invalid User",
+                     Name="",
+                     Token=""
+                });
+            }
+
+            var res=await this._signInManager.CheckPasswordSignInAsync(user, rec.Password,false);
+            if (res.Succeeded)
+            {
+                var token = this.tokensvr.GenerateToken(user);
+                return Ok(new LoginResultDto()
+                {
+                    IsSuccess = true,
+                    Message = "Logged In Successfully!",
+                    Name = user.FirstName,
+                    Token = token
+                });
+            }
+            else
+            {
+                return BadRequest("Invalid User Name and Password!");
             }
         }
     }
