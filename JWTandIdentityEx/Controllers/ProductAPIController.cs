@@ -1,10 +1,12 @@
 ﻿using JWTandIdentityEx.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace JWTandIdentityEx.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
+    [Authorize]
     public class ProductAPIController : ControllerBase
     {
         CompanyContext cc;
